@@ -3,7 +3,7 @@ The repository of our method to solve the problem of Adaptive-Camera and Time-As
 
 Stable source extraction of the reusable `common` and dataset-owned `data` code from MultiviewAmbiHand.
 
-In `data`, we reorganized the labels of the official dataset to unify the coordinate system and data interface conventions, and integrated some custom annotations (such as multi-pose, joint-visibility, etc., depending on the dataset). The links to the reorganized H5 files are as follows: (Packed H5 Files & Split text)[https://drive.google.com/file/d/13QbWaHqBC0v2muMevhoXsBwu-HNYX5zL/view?usp=sharing]
+In `data`, we reorganized the labels of the official dataset to unify the coordinate system and data interface conventions, and integrated some custom annotations (such as multi-pose, joint-visibility, etc., depending on the dataset). The links to the reorganized H5 files are as follows: [Packed H5 Files & Split text](https://drive.google.com/file/d/13QbWaHqBC0v2muMevhoXsBwu-HNYX5zL/view?usp=sharing)
 
 ## Contents
 
