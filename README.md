@@ -3,6 +3,8 @@ The repository of our method to solve the problem of Adaptive-Camera and Time-As
 
 Stable source extraction of the reusable `common` and dataset-owned `data` code from MultiviewAmbiHand.
 
+In `data`, we reorganized the labels of the official dataset to unify the coordinate system and data interface conventions, and integrated some custom annotations (such as multi-pose, joint-visibility, etc., depending on the dataset). The links to the reorganized H5 files are as follows: (Packed H5 Files & Split text)[https://drive.google.com/file/d/13QbWaHqBC0v2muMevhoXsBwu-HNYX5zL/view?usp=sharing]
+
 ## Contents
 
 - `common/`: shared kinematics, neural modules, training utilities, IO, geometry, metrics, and visualization code.
@@ -10,9 +12,6 @@ Stable source extraction of the reusable `common` and dataset-owned `data` code 
 - `docs/wiki/data_schemas/GroundTruth/`: GroundTruth HDF5 contracts for the supported datasets.
 - `ProjectPathManager.py`: the current project-local path registry required by existing imports.
 
-## Runtime expectations
 
-Run repository entry scripts from this repository root. Dataset files, MANO models, checkpoints, generated caches, and other runtime assets are intentionally not included. Configure their locations through `ProjectPathManager.py` for the current environment.
 
-This extraction currently provides source-tree imports and is not yet configured as a distributable Python package. No license has been selected yet; complete the dependency and asset license review before publishing the repository.
 
