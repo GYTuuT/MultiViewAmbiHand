@@ -1,0 +1,47 @@
+# ===== Cache & build artifacts (any depth, including inside .agents) =====
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+eggs/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+
+# ===== Root dot-directories: ignore all except .agents =====
+/.*/
+!/.agents/
+
+# ===== Environment files =====
+.env
+.env.*
+.Python
+
+# ===== OS / editor artifacts =====
+.DS_Store
+.history/
+
+# ===== Project outputs =====
+_rundir/
+_cache/
+checkpoints/
+outputs/
+MultiViewOptimization/temp/
+
+# ===== Data & model files =====
+*.png
+*.svg
+*.jpg
+*.gif
+*.pkl
+*.npy
+*.npz
+*.zip
+*.pth
+*.pt
+*.html
+*.mp4

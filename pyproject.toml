@@ -1,0 +1,55 @@
+[tool.pyright]
+venvPath = "/home/gyting/miniconda3/envs"
+venv = "env_Pytorch_212"
+pythonVersion = "3.12"
+pythonPlatform = "Linux"
+typeCheckingMode = "standard"
+useLibraryCodeForTypes = true
+
+include = [
+    "common",
+    "data",
+    "ProjectPathManager.py",
+]
+
+exclude = [
+    "**/.*",
+    "**/__pycache__",
+    "**/node_modules",
+    "**/venv",
+    "**/.venv",
+    ".git",
+    "_rundir",
+    "_cache",
+    "checkpoints",
+]
+
+reportMissingImports = true
+reportMissingTypeStubs = false
+reportUnusedVariable = false
+reportUnusedImport = false
+reportGeneralTypeIssues = "warning"
+reportOptionalMemberAccess = "warning"
+reportOptionalSubscript = "warning"
+reportPrivateImportUsage = false
+
+[tool.ruff]
+line-length = 85
+
+[tool.ruff.lint]
+select = [
+    "I",
+    "UP",
+    "B",
+    "C4",
+    "SIM",
+    "PERF",
+    "RUF100",
+]
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
+
+[tool.ruff.format]
+preview = false
+skip-magic-trailing-comma = true
