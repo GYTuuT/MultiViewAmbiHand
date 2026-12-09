@@ -1,0 +1,3 @@
+/temporal_filtering_cpu.so
+/temporal_filtering_cuda.so
+/.build-*/

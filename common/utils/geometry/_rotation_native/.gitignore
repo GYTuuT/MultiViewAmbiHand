@@ -1,0 +1,3 @@
+/rotation_conversions_native_cpu.so
+/rotation_conversions_native_cuda.so
+/.build-*/

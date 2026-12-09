@@ -1,0 +1,57 @@
+# ===== Cache & build artifacts (any depth, including inside .agents) =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+eggs/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+
+# ===== Root dot-directories: keep project-owned skills =====
+/.*/
+
+# CLAUDE.md is a local symlink to AGENTS.md (see .agents); no need to track it
+/CLAUDE.md
+!/.agents/
+/.zcode/*
+.zcodeignore
+
+# ===== Environment files =====
+.env
+.env.*
+.Python
+
+# ===== OS / editor artifacts =====
+.DS_Store
+.history/
+.blender/
+
+# ===== Project outputs =====
+_rundir/
+_cache/
+checkpoints/
+outputs/
+.assets/
+**/.assets/
+**/.asset/
+/MultiViewOpt/visualization/.asset/
+MultiViewOptimization/temp/
+
+# ===== Data & model files =====
+*.png
+*.svg
+*.jpg
+*.gif
+*.pkl
+*.npy
+*.npz
+*.zip
+*.pth
+*.pt
+*.html
+!/PerViewMethods/_designs/AmbiHypoHandSwarm/architecture.html
+*.mp4

@@ -1,0 +1,6 @@
+# Current build outputs.
+/quaternion_ops_native_cpu.so
+/quaternion_ops_native_cuda.so
+# Pre-rename artifacts; the loader no longer reads these.
+/quaternion_ops_cpu.so
+/quaternion_ops_cuda.so
