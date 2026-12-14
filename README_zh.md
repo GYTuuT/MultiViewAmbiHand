@@ -14,11 +14,12 @@
 
 **MultiViewAmbiHand 从多视角 RGB 视频中重建双手的三维运动。** 输入两路或更多同步视频和相机标定参数，即可在同一坐标系下获得左右手的三维轨迹。每只手的逐帧结果包含 21 个三维关节的位置、MANO 姿态和手形参数。
 
+https://github.com/user-attachments/assets/10a9622a-2c87-4ed1-9fb7-fd50aab000f7
+
+**视频展示 · 40 秒 · 4 种相机配置下的 12 段实拍序列**<br>
+每行从左到右依次展示 RGB 原图、关节投影、网格叠加和三维 MANO 重建结果。每段序列均使用全部可用视角进行重建，视频选取其中三个视角展示。
+
 你可以在 [WebStudio](MultiViewWebStudio/README.md) 中导入视频、检查重建结果并导出轨迹。如果已有单视角预测，也可以单独使用[多视角轨迹选择器](MultiViewTrajSelect/README.md)处理符合输入要求的候选姿态。
-
-![WebStudio 展示同一时刻双手网格在四路视频中的投影](MultiViewWebStudio/docs/images/zed-realsense.png)
-
-*ZED + RealSense 四视角实拍。WebStudio 将同一时刻重建的双手网格投影到四路画面中。上排为 ZED 左右目，下排为两路 RealSense。*
 
 ## 项目特点
 
@@ -49,13 +50,17 @@ python MultiViewWebStudio/app.py
 保持终端运行，在浏览器中打开 [http://127.0.0.1:8096](http://127.0.0.1:8096)。
 
 > [!TIP]
-> 要运行上图中的 **ZED + RealSense 四视角实拍示例**，请[下载两个压缩包](#模型下载)。如果只想[处理自己的视频](#在-webstudio-中处理自己的数据)，下载 `checkpoints.zip` 即可。
+> 要试用[内置多视角片段](#使用内置多视角片段)，请[下载两个压缩包](#模型下载)。如果只想[处理自己的视频](#在-webstudio-中处理自己的数据)，下载 `checkpoints.zip` 即可。
 
 ### 使用内置多视角片段
 
 我们提供 **8 组多视角实拍片段，每组 20 秒**，均包含同步视频和相机标定。解压两个压缩包后，刷新 WebStudio 页面。
 
-要查看上图中的示例，点击 **导入同步视频**，在「内置片段」中选择 **ZED + RealSense 四视角 · 15:36**。工作台会自动载入四路视频和标定。完成[分阶段处理](MultiViewWebStudio/README.md#分阶段处理)后，切换到 **筛选** 标签页，即可对照四个视角检查双手网格。
+要复现下图中的结果，点击 **导入同步视频**，在「内置片段」中选择 **ZED + RealSense 四视角 · 15:36**。工作台会自动载入四路视频和标定。完成[分阶段处理](MultiViewWebStudio/README.md#分阶段处理)后，切换到 **筛选** 标签页，即可对照四个视角检查双手网格。
+
+![WebStudio 展示同一时刻双手网格在四路视频中的投影](MultiViewWebStudio/docs/images/zed-realsense.png)
+
+*ZED + RealSense 四视角实拍。WebStudio 将同一时刻重建的双手网格投影到四路画面中。上排为 ZED 左右目，下排为两路 RealSense。*
 
 <details>
 <summary><strong>查看全部 8 组片段及目录结构</strong></summary>

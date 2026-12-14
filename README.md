@@ -14,11 +14,12 @@
 
 **MultiViewAmbiHand reconstructs 3D hand motion from multi-view RGB video.** Given two or more synchronized videos and camera calibration, it recovers the trajectories of both hands in a shared coordinate system. For each hand in each frame, it returns 21 joint positions in 3D and the MANO pose and shape parameters.
 
+https://github.com/user-attachments/assets/10a9622a-2c87-4ed1-9fb7-fd50aab000f7
+
+**Video overview · 40 seconds · 12 sequences across 4 camera setups**<br>
+Each row shows the RGB input, projected joints, a mesh overlay, and the 3D MANO reconstruction. We use all available views for reconstruction and show three per sequence.
+
 Use [WebStudio](MultiViewWebStudio/README.md) to import videos, inspect reconstructions, and export trajectories. If you already have compatible single-view predictions, you can run the [multi-view trajectory selector](MultiViewTrajSelect/README.md) independently.
-
-![WebStudio showing the reconstructed hand meshes projected into four synchronized camera views](MultiViewWebStudio/docs/images/zed-realsense.png)
-
-*Four views of the same instant in the ZED + RealSense recording. WebStudio overlays the reconstructed hand meshes on the left and right ZED images (top) and the two RealSense images (bottom).*
 
 ## Key features
 
@@ -49,13 +50,17 @@ python MultiViewWebStudio/app.py
 Keep the terminal open and visit [http://127.0.0.1:8096](http://127.0.0.1:8096) in your browser.
 
 > [!TIP]
-> To try the **ZED + RealSense** recording shown above, [download both archives](#model-downloads). To [process your own videos](#process-your-own-videos-in-webstudio), you only need `checkpoints.zip`.
+> To try the [built-in clips](#try-the-built-in-clips), [download both archives](#model-downloads). To [process your own videos](#process-your-own-videos-in-webstudio), you only need `checkpoints.zip`.
 
 ### Try the built-in clips
 
 We provide **eight multi-view recordings, each 20 seconds long**, with synchronized videos and camera calibration. After extracting both archives, refresh WebStudio.
 
-To reproduce the example above, click **Import Videos** and choose **ZED + RealSense (4 views) · 15:36** under **Built-in clips**. WebStudio loads the four video streams and their calibration automatically. Run the [processing stages](MultiViewWebStudio/README.md#分阶段处理), then open the **Selection** tab to inspect the reconstructed hands across all four views.
+To reproduce the example below, click **Import Videos** and choose **ZED + RealSense (4 views) · 15:36** under **Built-in clips**. WebStudio loads the four video streams and their calibration automatically. Run the [processing stages](MultiViewWebStudio/README.md#分阶段处理), then open the **Selection** tab to inspect the reconstructed hands across all four views.
+
+![WebStudio showing the reconstructed hand meshes projected into four synchronized camera views](MultiViewWebStudio/docs/images/zed-realsense.png)
+
+*Four views of the same instant in the ZED + RealSense recording. WebStudio overlays the reconstructed hand meshes on the left and right ZED images (top) and the two RealSense images (bottom).*
 
 <details>
 <summary><strong>View all eight clips and their directory layout</strong></summary>
