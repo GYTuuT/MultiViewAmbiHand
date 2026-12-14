@@ -1,0 +1,6 @@
+!frontend/index.html
+!frontend/dist/
+!frontend/dist/index.html
+!docs/images/zed-realsense.png
+node_modules
+/.built_in_clips/

@@ -1,0 +1,41 @@
+{
+  "title": "MultiView Hand Pose Trajectory Selection",
+  "panels": {
+    "input": [
+      "content_cut",
+      [
+        "input"
+      ]
+    ],
+    "detection": [
+      "crop_free",
+      [
+        "detection"
+      ]
+    ],
+    "estimate": [
+      "pan_tool",
+      [
+        "pose",
+        "heatmap"
+      ]
+    ],
+    "selection": [
+      "layers",
+      [
+        "selection"
+      ]
+    ]
+  },
+  "clips": [
+    "mobile_phone_book_subject_2",
+    "mobile_phone_fruit_subject_2",
+    "ego_mocap_2609141353",
+    "ego_mocap_2611152055",
+    "rig_system_dual_hand",
+    "rig_system_hoi",
+    "zed_realsense_10231536",
+    "zed_realsense_10231539"
+  ],
+  "calibration": "{\n  \"CAM-01\": {\n    \"size\": [384, 240],\n    \"K\": [[312, 0, 192], [0, 312, 120], [0, 0, 1]],\n    \"camera_model\": \"pinhole\",\n    \"distortion_coeffs\": [],\n    \"camera_to_reference\": [\n      [1, 0, 0, 0], [0, 1, 0, 0],\n      [0, 0, 1, 0], [0, 0, 0, 1]\n    ]\n  },\n  \"CAM-02\": {\n    \"size\": [384, 240],\n    \"K\": [[180, 0, 192], [0, 180, 120], [0, 0, 1]],\n    \"camera_model\": \"double_sphere\",\n    \"distortion_coeffs\": [0.2, 0.57],\n    \"camera_to_reference\": [\n      [1, 0, 0, 0.2], [0, 1, 0, 0],\n      [0, 0, 1, 0], [0, 0, 0, 1]\n    ]\n  }\n}"
+}

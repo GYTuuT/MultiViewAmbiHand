@@ -1,0 +1,19 @@
+{
+  "name": "multiview-web-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "quasar": "2.18.5",
+    "tailwindcss": "4.1.13",
+    "three": "0.180.0",
+    "vue": "3.5.32"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.3",
+    "vite": "7.3.1"
+  }
+}

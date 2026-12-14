@@ -1,0 +1,42 @@
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@nicegui-css/fonts.css' layer(base);
+@import '@nicegui-css/quasar.unimportant.prod.css' layer(quasar);
+@import '@nicegui-css/quasar.important.prod.css' layer(quasar_importants);
+@import '@nicegui-css/nicegui.css' layer(nicegui);
+
+@layer quasar {
+  blockquote,
+  dd,
+  dl,
+  figure,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  hr,
+  p,
+  pre {
+    margin: revert-layer;
+  }
+}
+@layer utilities {
+  .w-full {
+    width: 100%;
+  }
+  .justify-end {
+    justify-content: flex-end;
+  }
+}
+@layer overrides {
+  .column.inline,
+  .flex.inline,
+  .row.inline {
+    display: inline-flex;
+  }
+}
+/* NiceGUI's Markdown code formatter sets the line height of the calibration sample. */
+.studio-help-content pre {
+  line-height: 125%;
+}

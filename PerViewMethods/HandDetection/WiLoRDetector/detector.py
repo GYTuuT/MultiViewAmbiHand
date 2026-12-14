@@ -26,7 +26,8 @@ __all__ = ["DEFAULT_WILOR_CHECKPOINT_PATH", "WiLoRDetections", "WiLoRHandDetecto
 DEFAULT_WILOR_CHECKPOINT_PATH = (
     PROJECT_PATH_MANAGER.repo_root
     / "checkpoints"
-    / "WiLoR"
+    / "PerViewMethods"
+    / "WiLoRDetector"
     / "detector_state_dict.pt"
 )
 # Bound the NMS input on dense frames; matches the upstream detector's limit.
@@ -303,7 +304,8 @@ class WiLoRHandDetector:
     ----------
     checkpoint_path : str or pathlib.Path, optional
         Pure tensor state dictionary produced by the WiLoR weight converter.
-        Defaults to the project's ``checkpoints/WiLoR/detector_state_dict.pt``.
+        Defaults to the project's
+        ``checkpoints/PerViewMethods/WiLoRDetector/detector_state_dict.pt``.
     device : str or torch.device, default="cpu"
         Device for image preprocessing, inference, and NMS.
 
