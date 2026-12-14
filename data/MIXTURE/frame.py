@@ -9,6 +9,12 @@ from typing import Any, Literal
 import torch
 from torch.utils.data import ConcatDataset
 
+from .._base.interaction_proximity import (
+    DEFAULT_PROXIMITY_THRESHOLDS_M,
+    INTERACTION_PROXIMITY_KEYS,
+    empty_interaction_proximity_targets,
+    validate_proximity_thresholds,
+)
 from .._base.joint_supervision import sanitize_supervision_targets
 from .recipe import FRAME_RECIPE, read_recipe
 from .sampling import fill_epoch_visits, group_moment_rows, training_visit_counts
@@ -48,6 +54,11 @@ class FrameMixtureDataset(ConcatDataset[dict[str, torch.Tensor]]):
     test_source_names : sequence of str or None
         Test branches to construct, in evaluation order. Defaults to all recipe
         test branches and has no effect on training.
+    include_proximity_field : bool, default=False
+        Include normalized contact targets. Branches without annotations
+        yield zeros with a false validity flag.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Shared complete-contact and no-contact distances in metres.
 
     Notes
     -----
@@ -96,7 +107,16 @@ class FrameMixtureDataset(ConcatDataset[dict[str, torch.Tensor]]):
         *,
         recipe_path: str | Path = FRAME_RECIPE,
         test_source_names: Sequence[str] | None = None,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
+        self._include_proximity_field = include_proximity_field
+        if include_proximity_field:
+            proximity_thresholds_m = validate_proximity_thresholds(
+                proximity_thresholds_m
+            )
+            self.standard_output_keys += INTERACTION_PROXIMITY_KEYS
+
         common_config: dict[str, Any] = {
             "resolution": resolution,
             "num_hypotheses": num_hypotheses,
@@ -126,6 +146,12 @@ class FrameMixtureDataset(ConcatDataset[dict[str, torch.Tensor]]):
             if not branch.source.wild_validation_only:
                 params["augment_pipeline"] = augment_pipeline
             params.update(branch.params)
+            if (
+                include_proximity_field
+                and branch.source.supports_interaction_proximity
+            ):
+                params["include_proximity_field"] = True
+                params["proximity_thresholds_m"] = proximity_thresholds_m
             dataset = branch.source.frame(data_dir=branch.source.root, **params)
             datasets.append(dataset)
             if mode == "train" and branch.source.balance_frame_moments:
@@ -168,4 +194,9 @@ class FrameMixtureDataset(ConcatDataset[dict[str, torch.Tensor]]):
             index = int(self._epoch_indices[index].item())
         sample = super().__getitem__(index)
         sanitize_supervision_targets(sample)
+        if (
+            self._include_proximity_field
+            and "interaction_proximity_field" not in sample
+        ):
+            sample.update(empty_interaction_proximity_targets())
         return {key: sample[key] for key in self.standard_output_keys}

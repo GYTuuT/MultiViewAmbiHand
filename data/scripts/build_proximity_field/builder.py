@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 from tqdm import tqdm
 
 from common.utils.io.h5_store import atomic_replace_h5, open_h5_readonly
+from data._base.index import _DatasetIndexBase
 
 from .proximity_field_h5 import FIELD_NAMES, VERTEX_COUNT, PhysicalFieldWriter
 from .scene import (
@@ -187,33 +188,41 @@ def _compute_sequence(
 
 
 _worker_reader: SceneReader
-_worker_queries: ProximityQueries
+_worker_queries: ProximityQueries | None
 
 
-def _initialize_worker(open_reader: Callable[[], SceneReader]) -> None:
+def _initialize_worker(
+    open_reader: Callable[[], SceneReader], reuse_surfaces_across_sequences: bool
+) -> None:
     global _worker_reader, _worker_queries
     torch.set_num_threads(1)
     _worker_reader = open_reader()
-    _worker_queries = ProximityQueries()
+    _worker_queries = ProximityQueries() if reuse_surfaces_across_sequences else None
 
 
 def _run_worker_task(task: SequenceTask) -> SequenceResult:
-    return _compute_sequence(_worker_reader, _worker_queries, task)
+    return _compute_sequence(
+        _worker_reader, _worker_queries or ProximityQueries(), task
+    )
 
 
 def _run_sequences(
     tasks: Iterator[SequenceTask],
     open_reader: Callable[[], SceneReader],
     workers: int,
+    reuse_surfaces_across_sequences: bool = True,
 ) -> Iterator[tuple[SequenceTask, SequenceResult]]:
     """Yield bounded sequence results in source order from one or more workers."""
     if workers == 1:
         torch.set_num_threads(1)
         reader = open_reader()
         try:
-            queries = ProximityQueries()
+            queries = ProximityQueries() if reuse_surfaces_across_sequences else None
             for task in tasks:
-                yield task, _compute_sequence(reader, queries, task)
+                yield (
+                    task,
+                    _compute_sequence(reader, queries or ProximityQueries(), task),
+                )
         finally:
             reader.close()
         return
@@ -222,7 +231,7 @@ def _run_sequences(
         max_workers=workers,
         mp_context=multiprocessing.get_context("spawn"),
         initializer=_initialize_worker,
-        initargs=(open_reader,),
+        initargs=(open_reader, reuse_surfaces_across_sequences),
     ) as pool:
         pending: deque[tuple[SequenceTask, Future[SequenceResult]]] = deque()
         for _ in range(workers):
@@ -302,7 +311,11 @@ def _audit_frames(
 
 def _split_image_indices(
     frame_names: NDArray[np.object_], split_dir: Path
-) -> dict[str, NDArray[np.int64]]:
+) -> dict[str, NDArray[np.int64] | slice]:
+    split_files = sorted(split_dir.rglob("*.txt"))
+    if not split_files:
+        return {"all": slice(None)}
+
     image_name_to_index = {name: i for i, name in enumerate(frame_names)}
     return {
         path.relative_to(split_dir).with_suffix("").as_posix(): np.asarray(
@@ -313,7 +326,7 @@ def _split_image_indices(
             ],
             dtype=np.int64,
         )
-        for path in sorted(split_dir.rglob("*.txt"))
+        for path in split_files
     }
 
 
@@ -376,8 +389,11 @@ def build_proximity_field(
     open_reader: Callable[[], SceneReader],
     workers: int,
     source_valid: NDArray[np.bool_] | None = None,
+    split_dir: Path | None = None,
     pilot_examples: tuple[str, ...] = (),
     share_across_views: bool = True,
+    source_index: _DatasetIndexBase | None = None,
+    reuse_surfaces_across_sequences: bool = True,
 ) -> None:
     """Build one dataset's proximity H5.
 
@@ -402,6 +418,10 @@ def build_proximity_field(
     source_valid : numpy.ndarray or None, default=None
         Per-image, per-slot source eligibility. Shape:
         (num_images, num_hand_slots). All entries default to true.
+    split_dir : pathlib.Path or None, default=None
+        Directory of split manifests belonging to this GroundTruth artifact.
+        Defaults to the sibling ``splits`` directory. Coverage uses the full
+        artifact when the directory contains no manifests.
     pilot_examples : tuple of str, default=()
         Source image keys selecting physical frames for independent Trimesh
         checks. Shared fields use the selected reference image. Per-image fields
@@ -409,6 +429,12 @@ def build_proximity_field(
     share_across_views : bool, default=True
         Save a shared distance for each physical frame. Disable for independent
         native fits whose geometry differs between views.
+    source_index : _DatasetIndexBase or None, default=None
+        Complete index in the source reader's image order for a GroundTruth
+        without stored identity tables. Otherwise read those tables from H5.
+    reuse_surfaces_across_sequences : bool, default=True
+        Keep rigid surface queries for the worker lifetime. Disable when object
+        geometry is sequence-specific and there are many distinct assets.
 
     Side Effects
     ------------
@@ -426,24 +452,27 @@ def build_proximity_field(
 
     started = perf_counter()
     print(f"Reading GroundTruth metadata from {ground_truth_path}", flush=True)
-    with open_h5_readonly(ground_truth_path) as source:
-        frame_names = source.read("metadata/frame_names", asstr=True)
-        sequence_names = source.read("metadata/sequence_names", asstr=True)
-        if source_valid is None:
-            source_valid = np.ones((len(frame_names), len(hand_slots)), dtype=bool)
-        print(
-            f"Planning physical frames for {len(frame_names):,} images", flush=True
-        )
-        plan = _plan_physical_frames(
-            source.read("metadata/frame_indexmap"), source_valid
-        )
+    if source_index is None:
+        with open_h5_readonly(ground_truth_path) as source:
+            frame_names = source.read("metadata/frame_names", asstr=True)
+            sequence_names = source.read("metadata/sequence_names", asstr=True)
+            frame_indexmap = source.read("metadata/frame_indexmap")
+    else:
+        frame_names = np.asarray(source_index.frame_names, dtype=object)
+        sequence_names = np.asarray(source_index.sequence_names, dtype=object)
+        frame_indexmap = source_index.frame_indexmap
+    if source_valid is None:
+        source_valid = np.ones((len(frame_names), len(hand_slots)), dtype=bool)
+    print(f"Planning physical frames for {len(frame_names):,} images", flush=True)
+    plan = _plan_physical_frames(frame_indexmap, source_valid)
     print(
         f"Preparing audit samples and splits for {len(plan.physical_keys):,} physical frames",
         flush=True,
     )
     audit_physical_frames = _audit_frames(frame_names, plan, pilot_examples)
     split_image_indices = _split_image_indices(
-        frame_names, ground_truth_path.parent / "splits"
+        frame_names,
+        ground_truth_path.parent / "splits" if split_dir is None else split_dir,
     )
     tasks = _sequence_tasks(
         plan, sequence_names, source_valid, audit_physical_frames, share_across_views
@@ -482,7 +511,9 @@ def build_proximity_field(
             mininterval=1.0,
             dynamic_ncols=True,
         ) as progress:
-            for task, result in _run_sequences(tasks, open_reader, workers):
+            for task, result in _run_sequences(
+                tasks, open_reader, workers, reuse_surfaces_across_sequences
+            ):
                 writer.write(
                     task.distance_start,
                     task.image_indices,
@@ -501,9 +532,10 @@ def build_proximity_field(
         for split, indices in split_image_indices.items():
             usable = [int(mask[indices].sum()) for mask in usable_masks]
             signed = [int(mask[indices].sum()) for mask in sign_masks]
-            eligible = int(source_valid[indices].sum())
+            split_source_valid = source_valid[indices]
+            eligible = int(split_source_valid.sum())
             print(
-                f"{split}: {len(indices)} images, {eligible} eligible hands, "
+                f"{split}: {len(split_source_valid)} images, {eligible} eligible hands, "
                 f"hand-object {usable[0]} ({signed[0]} complete signs), "
                 f"hand-hand {usable[1]} ({signed[1]} complete signs)",
                 flush=True,

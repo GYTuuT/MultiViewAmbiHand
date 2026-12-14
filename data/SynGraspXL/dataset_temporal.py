@@ -8,6 +8,7 @@ import numpy as np
 
 from common.training import SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import SynGraspXLFrameDataset
 
@@ -57,6 +58,10 @@ class SynGraspXLTemporalChunkDataset(_TemporalChunkDataset):
         Positive finite assumed effective source rate in frames per second.
         An explicit value overrides the default for the experiment.
 
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres
+    in complete-contact, no-contact order.
+
     See Also
     --------
     SynGraspXLFrameDataset : Single-frame access without a timing assumption.
@@ -79,12 +84,16 @@ class SynGraspXLTemporalChunkDataset(_TemporalChunkDataset):
         stride_min_fps: float = 5.0,
         *,
         fps: float = 15.0,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = SynGraspXLFrameDataset(
             data_dir,
             resolution=resolution,
             num_hypotheses=num_hypotheses,
             bbox_expansion=bbox_expansion,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         frames = source.index.frame_indexmap
         super().__init__(

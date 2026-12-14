@@ -9,6 +9,7 @@ import numpy as np
 
 from common.training import SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import Ho3dv3MvFrameDataset
 
@@ -28,6 +29,10 @@ class Ho3dv3MvTemporalChunkDataset(_TemporalChunkDataset):
     omission uses deterministic crop-resize. ``augmentation_seed`` plus
     ``set_epoch`` controls training replay. ``annotation_h5_path`` and
     ``split_dir`` override packed GroundTruth and ``splits/HO3Dv3-Mv``.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres
+    in complete-contact, no-contact order.
     """
 
     def __init__(
@@ -49,6 +54,9 @@ class Ho3dv3MvTemporalChunkDataset(_TemporalChunkDataset):
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
         fps: float = 30.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = Ho3dv3MvFrameDataset(
             data_dir,
@@ -59,6 +67,8 @@ class Ho3dv3MvTemporalChunkDataset(_TemporalChunkDataset):
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
             split_dir=split_dir,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         frames = source.index.frame_indexmap
         super().__init__(

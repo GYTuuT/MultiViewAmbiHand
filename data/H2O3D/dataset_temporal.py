@@ -11,6 +11,7 @@ from torch import Tensor
 
 from common.training import SingleWarpAugmentState, SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import H2O3DTrainFrameDataset
 
@@ -44,6 +45,10 @@ class H2O3DTrainTemporalChunkDataset(_TemporalChunkDataset):
     ``annotation_h5_path`` and ``split_dir`` select the existing annotation
     layout and official split lists. Official evaluation has no full pose GT
     and is not exposed through this supervised training interface.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres
+    in complete-contact, no-contact order.
     """
 
     def __init__(
@@ -65,6 +70,9 @@ class H2O3DTrainTemporalChunkDataset(_TemporalChunkDataset):
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
         fps: float = 30.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = H2O3DTrainFrameDataset(
             data_dir,
@@ -76,6 +84,8 @@ class H2O3DTrainTemporalChunkDataset(_TemporalChunkDataset):
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
             split_dir=split_dir,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         validity = source.reader.read_all_train_hand_validity(hand_type)[
             source.index.annotation_indices

@@ -9,6 +9,7 @@ import numpy as np
 
 from common.training import SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import OakInkFrameDataset
 
@@ -32,6 +33,10 @@ class OakInkTemporalChunkDataset(_TemporalChunkDataset):
     omission and evaluation use deterministic crop-resize. Train replay is
     controlled by ``augmentation_seed`` and ``set_epoch``. Exact annotation
     and split roots can be selected with ``annotation_h5_path`` and ``split_dir``.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres
+    in complete-contact, no-contact order.
     """
 
     def __init__(
@@ -54,6 +59,9 @@ class OakInkTemporalChunkDataset(_TemporalChunkDataset):
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
         fps: float = 30.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = OakInkFrameDataset(
             data_dir,
@@ -66,6 +74,8 @@ class OakInkTemporalChunkDataset(_TemporalChunkDataset):
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
             split_dir=split_dir,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         leaf_indices, hand_indices = source.pseudo_frame_table.T
         frames = source.index.frame_indexmap[leaf_indices].copy()

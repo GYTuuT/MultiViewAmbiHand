@@ -15,6 +15,7 @@ from .._base.frame import (
     validate_frame_settings,
 )
 from .._base.index import freeze_int64
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import SynGraspXLDatasetIndex
 from .dataset_reader_h5 import (
     SynGraspXLGroundTruthReader,
@@ -47,6 +48,10 @@ class SynGraspXLFrameDataset(_FrameDatasetBase[SynGraspXLDatasetIndex]):
         Hand bounding-box expansion for the common crop-resize pipeline.
     augment_pipeline : collections.abc.Sequence[str], default=()
         Named geometric/color/noise augmentation; default is crop-resize only.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Attributes
     ----------
@@ -67,6 +72,9 @@ class SynGraspXLFrameDataset(_FrameDatasetBase[SynGraspXLDatasetIndex]):
         decimation: int | None = None,
         bbox_expansion: float = 1.5,
         augment_pipeline: Sequence[str] = (),
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         validate_frame_settings("train", resolution, num_hypotheses, decimation)
@@ -76,6 +84,13 @@ class SynGraspXLFrameDataset(_FrameDatasetBase[SynGraspXLDatasetIndex]):
         )
         self.reader = open_syngraspxl_ground_truth_reader(
             annotation_path, self.data_dir
+        )
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path,
+            "SynGraspXL_ProximityField.h5",
+            source_frame_names=self.reader.frame_names,
         )
         index = SynGraspXLDatasetIndex.from_frame_names(
             annotation_path, self.reader.frame_names

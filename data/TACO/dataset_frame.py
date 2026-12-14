@@ -11,6 +11,7 @@ from .._base.frame import (
     build_frame_pipeline,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import TACODatasetIndex
 from .dataset_reader_h5 import TACOGroundTruthReader, open_taco_ground_truth_reader
 from .frame_ops import project_camera_points
@@ -48,6 +49,10 @@ class TACOFrameDataset(_FrameDatasetBase[TACODatasetIndex]):
         Shared train-only geometric, color and noise operation names.
     annotation_h5_path : str or pathlib.Path or None
         Override for the complete packed file.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     _LABEL: ClassVar[str] = "TACO"
@@ -66,6 +71,9 @@ class TACOFrameDataset(_FrameDatasetBase[TACODatasetIndex]):
         bbox_expansion: float = 1.5,
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if mode != "train":
@@ -79,6 +87,13 @@ class TACOFrameDataset(_FrameDatasetBase[TACODatasetIndex]):
             else self.data_dir / "H5Annotation/TACO_GroundTruth_packed.h5"
         )
         self.reader = open_taco_ground_truth_reader(path, self.data_dir)
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            path,
+            "TACO_ProximityField.h5",
+            f"hand_{hand_type}",
+        )
         index = TACODatasetIndex.all(path)
         self.index = index.decimate(decimation) if decimation is not None else index
         self.hand_type = hand_type

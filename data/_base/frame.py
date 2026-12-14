@@ -34,6 +34,7 @@ from common.training import (
 )
 from common.utils.geometry import RotationCvt
 
+from .interaction_proximity import InteractionProximityReader
 from .joint_supervision import (
     build_hand_and_joint_masks,
     joints_inside_image,
@@ -42,6 +43,7 @@ from .joint_supervision import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
     from .index import _DatasetIndexBase
 
@@ -82,6 +84,57 @@ class _FrameDatasetBase[IndexT: _DatasetIndexBase](Dataset[dict[str, Tensor]]):
     hypothesis_seed: int | None
     _hypothesis_rng: np.random.Generator | None
     _hypothesis_rng_owner: tuple[int, int] | None
+    interaction_proximity_reader: InteractionProximityReader | None = None
+    _interaction_proximity_hand_slot: str
+
+    def _configure_interaction_proximity(
+        self,
+        include_proximity_field: bool,
+        proximity_thresholds_m: tuple[float, float],
+        annotation_path: Path,
+        proximity_file_name: str,
+        hand_slot: str = "hand",
+        *,
+        source_frame_names: tuple[str, ...] | None = None,
+    ) -> None:
+        if include_proximity_field:
+            self.interaction_proximity_reader = InteractionProximityReader(
+                annotation_path.with_name(proximity_file_name),
+                annotation_path,
+                proximity_thresholds_m,
+                source_frame_names=source_frame_names,
+            )
+            self._interaction_proximity_hand_slot = hand_slot
+
+    def _interaction_proximity_identity(
+        self, sample_idx: int
+    ) -> tuple[int | str, str]:
+        """Resolve a local sample to an image and hand slot in the proximity source."""
+        return self.index.annotation_index(
+            sample_idx
+        ), self._interaction_proximity_hand_slot
+
+    def _read_sample_interaction_proximity_targets(
+        self, sample_idx: int
+    ) -> dict[str, Tensor]:
+        """Read normalized targets for a model sample's original image and hand."""
+        if self.interaction_proximity_reader is None:
+            return {}
+        return self.read_interaction_proximity_targets(
+            *self._interaction_proximity_identity(sample_idx)
+        )
+
+    def read_interaction_proximity_targets(
+        self, annotation_idx: int | str, hand_slot: str | None = None
+    ) -> dict[str, Tensor]:
+        """Read a row or full native image key in the proximity source."""
+        if self.interaction_proximity_reader is None:
+            return {}
+        if hand_slot is None:
+            hand_slot = self._interaction_proximity_hand_slot
+        return self.interaction_proximity_reader.read_interaction_proximity_field(
+            annotation_idx, hand_slot
+        )
 
     def __len__(self) -> int:
         """Return the number of split-local samples."""
@@ -96,9 +149,11 @@ class _FrameDatasetBase[IndexT: _DatasetIndexBase](Dataset[dict[str, Tensor]]):
         source = self.fetch_frame_data(sample_idx)
         finger_hypotheses = self._sample_finger_pose_hypotheses(source)
         cropped = self.crop_and_augment_hand(source, finger_hypotheses)
-        return assemble_single_hand_sample(
+        sample = assemble_single_hand_sample(
             source, cropped, self.resolution, self.num_hypotheses
         )
+        sample.update(self._read_sample_interaction_proximity_targets(sample_idx))
+        return sample
 
     def fetch_frame_data(self, sample_idx: int) -> dict[str, Any]:
         """Read one local hand observation in the input canvas of the shared warp."""

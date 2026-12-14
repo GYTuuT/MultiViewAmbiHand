@@ -11,6 +11,7 @@ from .._base.frame import (
     build_frame_pipeline,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import OakInk2DatasetIndex
 from .dataset_reader_h5 import (
     OakInk2GroundTruthReader,
@@ -51,6 +52,10 @@ class OakInk2FrameDataset(_FrameDatasetBase[OakInk2DatasetIndex]):
         Shared train-only geometric, color and noise operation names.
     annotation_h5_path : str or pathlib.Path or None
         Override for the complete packed file.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     _LABEL: ClassVar[str] = "OakInk2"
@@ -69,6 +74,9 @@ class OakInk2FrameDataset(_FrameDatasetBase[OakInk2DatasetIndex]):
         bbox_expansion: float = 1.5,
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if mode != "train":
@@ -82,6 +90,13 @@ class OakInk2FrameDataset(_FrameDatasetBase[OakInk2DatasetIndex]):
             else self.data_dir / "H5Annotation/OakInk2_GroundTruth_packed.h5"
         )
         self.reader = open_oakink2_ground_truth_reader(path, self.data_dir)
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            path,
+            "OakInk2_ProximityField.h5",
+            f"hand_{hand_type}",
+        )
         index = OakInk2DatasetIndex.all(path)
         self.index = index.decimate(decimation) if decimation is not None else index
         self.hand_type = hand_type

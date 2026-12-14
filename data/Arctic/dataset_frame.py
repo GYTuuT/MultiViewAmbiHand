@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .._base.frame import _FrameDatasetBase, build_frame_pipeline
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import ArcticDatasetIndex
 from .dataset_reader_h5 import (
     MANO_POSE_DIM,
@@ -60,6 +61,10 @@ class ArcticFrameDataset(_FrameDatasetBase[ArcticDatasetIndex]):
         Exact packed GroundTruth path. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Folder containing ``p1`` and ``p2`` split subdirectories.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets for the selected native hand.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Attributes
     ----------
@@ -94,6 +99,9 @@ class ArcticFrameDataset(_FrameDatasetBase[ArcticDatasetIndex]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if protocol not in {"p1", "p2", "all"}:
@@ -128,6 +136,13 @@ class ArcticFrameDataset(_FrameDatasetBase[ArcticDatasetIndex]):
             else annotation_path.parent / "splits"
         )
         self.reader = open_arctic_ground_truth_reader(annotation_path, self.data_dir)
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path,
+            "Arctic_ProximityField.h5",
+            f"hand_{hand_type}",
+        )
         if protocol == "all":
             dataset_index = ArcticDatasetIndex.concat(
                 [

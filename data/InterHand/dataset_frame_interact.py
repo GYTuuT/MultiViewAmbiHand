@@ -19,6 +19,10 @@ from .._base.frame import (
     assemble_hand_targets,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import (
+    DEFAULT_PROXIMITY_THRESHOLDS_M,
+    InteractionProximityReader,
+)
 from .._base.joint_supervision import (
     joints_inside_image,
     uncropped_joint_image_support,
@@ -65,6 +69,10 @@ class InterHandInteractFrameDataset(Dataset[dict[str, Any]]):
         Exact interact packed HDF5. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Directory containing interact ``train``, ``val``, and ``test`` lists.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets inside each named hand's output.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     def __init__(
@@ -78,6 +86,9 @@ class InterHandInteractFrameDataset(Dataset[dict[str, Any]]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         validate_frame_settings(mode, resolution, num_hypotheses, decimation)
@@ -99,6 +110,15 @@ class InterHandInteractFrameDataset(Dataset[dict[str, Any]]):
                 annotation_path, self.data_dir
             )
         )
+        self.interaction_proximity_reader = (
+            InteractionProximityReader(
+                annotation_path.with_name("InterHand_ProximityField.h5"),
+                annotation_path,
+                proximity_thresholds_m,
+            )
+            if include_proximity_field
+            else None
+        )
         index = InterHandDatasetIndex.from_split(
             annotation_path, split_root / f"{mode}.txt", split=mode
         )
@@ -118,7 +138,7 @@ class InterHandInteractFrameDataset(Dataset[dict[str, Any]]):
         """Return one jointly transformed image with two named hand samples."""
         frame_data = self.apply_transform_pipeline(self.fetch_frame_data(sample_idx))
         proj_K = torch.from_numpy(frame_data["proj_K"]).to(dtype=torch.float32)
-        return {
+        sample = {
             "image": torch.from_numpy(frame_data["img"])
             .permute(2, 0, 1)
             .to(dtype=torch.float32)
@@ -143,6 +163,15 @@ class InterHandInteractFrameDataset(Dataset[dict[str, Any]]):
                 [self.resolution, self.resolution], dtype=torch.float32
             ),
         }
+        if self.interaction_proximity_reader is not None:
+            annotation_idx = self.index.annotation_index(sample_idx)
+            for hand_slot in ("hand_left", "hand_right"):
+                sample[hand_slot].update(
+                    self.interaction_proximity_reader.read_interaction_proximity_field(
+                        annotation_idx, hand_slot
+                    )
+                )
+        return sample
 
     def fetch_frame_data(self, sample_idx: int) -> dict[str, Any]:
         """Assemble one native interacting frame before the common warp."""

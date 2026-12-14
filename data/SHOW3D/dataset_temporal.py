@@ -12,6 +12,7 @@ from torch import Tensor
 
 from common.training import SingleWarpAugmentState, SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import SHOW3DFrameDataset
 
@@ -48,6 +49,10 @@ class SHOW3DTemporalChunkDataset(_TemporalChunkDataset):
     window_shift_radius : int, default=0
         Anchor displacement in source observation counts.
 
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres
+    in complete-contact, no-contact order.
+
     Notes
     -----
     Consecutive video indices differ by four and measured time by 1/15 s
@@ -76,6 +81,9 @@ class SHOW3DTemporalChunkDataset(_TemporalChunkDataset):
         window_shift_radius: int = 0,
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = SHOW3DFrameDataset(
             data_dir,
@@ -87,6 +95,8 @@ class SHOW3DTemporalChunkDataset(_TemporalChunkDataset):
             bbox_expansion=bbox_expansion,
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         index = source.index
         frames = index.frame_indexmap

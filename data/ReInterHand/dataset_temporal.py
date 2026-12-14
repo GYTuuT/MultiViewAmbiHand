@@ -13,6 +13,7 @@ from torch import Tensor
 
 from common.training import SingleWarpAugmentState, SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import ReInterHandFrameDataset
 from .dataset_index import ReInterHandDatasetIndex
@@ -105,6 +106,10 @@ class ReInterHandTemporalChunkDataset(_TemporalChunkDataset):
     ``split_dir`` select the existing annotation layout and official split
     lists. Only the ``train`` split feeds this interface; the official test
     list is benchmark material.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` in
+    complete-contact, no-contact order.
     """
 
     def __init__(
@@ -127,6 +132,9 @@ class ReInterHandTemporalChunkDataset(_TemporalChunkDataset):
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
         fps: float = 5.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = ReInterHandFrameDataset(
             data_dir,
@@ -138,6 +146,8 @@ class ReInterHandTemporalChunkDataset(_TemporalChunkDataset):
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
             split_dir=split_dir,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         tracks = source.index.sequence_view_sample_indices
         frames = source.index.frame_indexmap

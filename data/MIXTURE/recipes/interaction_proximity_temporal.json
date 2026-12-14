@@ -1,0 +1,249 @@
+{
+  "include_bimanual_left": true,
+  "train": [
+    {
+      "name": "Arctic-p1",
+      "source": "Arctic",
+      "weight": 0.056,
+      "params": {
+        "mode": "train",
+        "protocol": "p1"
+      }
+    },
+    {
+      "name": "Arctic-p1-left",
+      "source": "Arctic",
+      "weight": 0.056,
+      "transfer_visits_to": "Arctic-p1",
+      "params": {
+        "mode": "train",
+        "protocol": "p1",
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "Arctic-p2",
+      "source": "Arctic",
+      "weight": 0.014,
+      "params": {
+        "mode": "train",
+        "protocol": "p2"
+      }
+    },
+    {
+      "name": "Arctic-p2-left",
+      "source": "Arctic",
+      "weight": 0.014,
+      "transfer_visits_to": "Arctic-p2",
+      "params": {
+        "mode": "train",
+        "protocol": "p2",
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "DexYCB",
+      "source": "DexYCB",
+      "weight": 0.1,
+      "params": {
+        "mode": "train",
+        "ambihand_mode": "none"
+      }
+    },
+    {
+      "name": "HO3Dv3-Mv",
+      "source": "HO3Dv3-Mv",
+      "weight": 0.0125,
+      "params": {
+        "mode": "train"
+      }
+    },
+    {
+      "name": "OakInk",
+      "source": "OakInk",
+      "weight": 0.065,
+      "params": {
+        "mode": "train"
+      }
+    },
+    {
+      "name": "H2O3D-right",
+      "source": "H2O3D",
+      "weight": 0.0175,
+      "params": {}
+    },
+    {
+      "name": "H2O3D-left",
+      "source": "H2O3D",
+      "weight": 0.0175,
+      "transfer_visits_to": "H2O3D-right",
+      "params": {
+        "hand_type": "left"
+      }
+    },
+    {
+      "name": "InteractHand_Expand",
+      "source": "InterHandInteract",
+      "weight": 0.0075,
+      "params": {}
+    },
+    {
+      "name": "InteractHand_Expand-left",
+      "source": "InterHandInteract",
+      "weight": 0.0075,
+      "transfer_visits_to": "InteractHand_Expand",
+      "params": {
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "ReInterHand",
+      "source": "ReInterHand",
+      "weight": 0.02,
+      "params": {}
+    },
+    {
+      "name": "ReInterHand-left",
+      "source": "ReInterHand",
+      "weight": 0.02,
+      "transfer_visits_to": "ReInterHand",
+      "params": {
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "HOT3D-right",
+      "source": "HOT3D",
+      "weight": 0.06,
+      "params": {}
+    },
+    {
+      "name": "HOT3D-left",
+      "source": "HOT3D",
+      "weight": 0.06,
+      "transfer_visits_to": "HOT3D-right",
+      "params": {
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "OakInk2-right",
+      "source": "OakInk2",
+      "weight": 0.05,
+      "params": {
+        "mode": "train",
+        "hand_type": "right"
+      }
+    },
+    {
+      "name": "OakInk2-left",
+      "source": "OakInk2",
+      "weight": 0.05,
+      "transfer_visits_to": "OakInk2-right",
+      "params": {
+        "mode": "train",
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "SHOW3D-right",
+      "source": "SHOW3D",
+      "weight": 0.04,
+      "params": {
+        "mode": "train",
+        "hand_type": "right"
+      }
+    },
+    {
+      "name": "SHOW3D-left",
+      "source": "SHOW3D",
+      "weight": 0.04,
+      "transfer_visits_to": "SHOW3D-right",
+      "params": {
+        "mode": "train",
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "TACO-right",
+      "source": "TACO",
+      "weight": 0.035,
+      "params": {
+        "mode": "train",
+        "hand_type": "right"
+      }
+    },
+    {
+      "name": "TACO-left",
+      "source": "TACO",
+      "weight": 0.035,
+      "transfer_visits_to": "TACO-right",
+      "params": {
+        "mode": "train",
+        "hand_type": "left",
+        "flip_left_hand": true
+      }
+    },
+    {
+      "name": "SynGraspXL",
+      "source": "SynGraspXL",
+      "weight": 0.0275,
+      "params": {}
+    },
+    {
+      "name": "HRDexDB",
+      "source": "HRDexDB",
+      "weight": 0.04,
+      "params": {
+        "mode": "train"
+      }
+    }
+  ],
+  "test": [
+    {
+      "name": "Arctic-p1",
+      "source": "Arctic",
+      "params": {
+        "mode": "val",
+        "protocol": "p1"
+      }
+    },
+    {
+      "name": "Arctic-p2",
+      "source": "Arctic",
+      "params": {
+        "mode": "val",
+        "protocol": "p2"
+      }
+    },
+    {
+      "name": "DexYCB",
+      "source": "DexYCB",
+      "params": {
+        "mode": "test",
+        "ambihand_mode": "none"
+      }
+    },
+    {
+      "name": "HO3Dv3-Mv",
+      "source": "HO3Dv3-Mv",
+      "params": {
+        "mode": "evaluation"
+      }
+    },
+    {
+      "name": "OakInk",
+      "source": "OakInk",
+      "params": {
+        "mode": "test"
+      }
+    }
+  ]
+}

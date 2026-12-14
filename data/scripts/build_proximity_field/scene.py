@@ -22,6 +22,7 @@ __all__ = [
 ]
 
 _GEOMETRY_TOLERANCE_M = 0.0001
+_AUDIT_VERTEX_BATCH_SIZE = 16
 
 
 @dataclass(frozen=True)
@@ -229,16 +230,17 @@ def verify_triangle_distances(
             surfaces = (
                 targets if relation == 0 else [cast(Mesh, scene.hands[1 - slot])]
             )
-            distances = [
-                trimesh.proximity.closest_point(
-                    trimesh.Trimesh(mesh.vertices_m, mesh.faces, process=False),
-                    hand.vertices_m,
-                )[1]
-                for mesh in surfaces
-            ]
-            error = np.max(
-                np.abs(np.min(distances, axis=0) - np.abs(field.distance_m))
-            )
+            nearest_m = np.full(len(hand.vertices_m), np.inf)
+            for mesh in surfaces:
+                target = trimesh.Trimesh(mesh.vertices_m, mesh.faces, process=False)
+                # Distant points can each yield a large candidate triangle list.
+                for start in range(0, len(nearest_m), _AUDIT_VERTEX_BATCH_SIZE):
+                    batch = slice(start, start + _AUDIT_VERTEX_BATCH_SIZE)
+                    _, distances_m, _ = trimesh.proximity.closest_point(
+                        target, hand.vertices_m[batch]
+                    )
+                    np.minimum(nearest_m[batch], distances_m, out=nearest_m[batch])
+            error = np.max(np.abs(nearest_m - np.abs(field.distance_m)))
             if not error <= _GEOMETRY_TOLERANCE_M:
                 raise ValueError(
                     f"{context}: Trimesh distance differs by {error * 1000:.4g} mm"

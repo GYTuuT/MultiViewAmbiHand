@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -44,20 +45,34 @@ class ImageProximityField:
 class ProximityFieldReader(ProcessLocalH5HandleMixin):
     """Address a formal proximity H5 using its source GroundTruth image indices."""
 
-    def __init__(self, path: str | Path, ground_truth_path: str | Path) -> None:
+    def __init__(
+        self,
+        path: str | Path,
+        ground_truth_path: str | Path,
+        *,
+        source_frame_names: tuple[str, ...] | None = None,
+    ) -> None:
+        """Check keys against GroundTruth or its reader's ordered image keys.
+
+        Pass ``source_frame_names`` for a GroundTruth without stored metadata.
+        The keys must be complete and in the reader's annotation index order.
+        """
         super().__init__(path)
-        with (
-            open_h5_readonly(path) as annotations,
-            open_h5_readonly(ground_truth_path) as source,
-        ):
+        with ExitStack() as files:
+            annotations = files.enter_context(open_h5_readonly(path))
+            if source_frame_names is None:
+                source = files.enter_context(open_h5_readonly(ground_truth_path))
+                source_names = source.get_dataset("metadata/frame_names").asstr()
+            else:
+                source_names = source_frame_names
             names = annotations.get_dataset("metadata/frame_names")
-            if names.shape != source.get_dataset("metadata/frame_names").shape:
+            if len(names) != len(source_names):
                 raise ValueError("Proximity and GroundTruth image counts differ")
             for start in range(0, len(names), _IMAGE_KEY_BATCH_SIZE):
                 images = slice(start, start + _IMAGE_KEY_BATCH_SIZE)
                 if not np.array_equal(
                     annotations.read("metadata/frame_names", images, asstr=True),
-                    source.read("metadata/frame_names", images, asstr=True),
+                    source_names[images],
                 ):
                     raise ValueError(
                         f"Proximity and GroundTruth image keys differ in {images}"

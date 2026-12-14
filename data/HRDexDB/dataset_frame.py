@@ -11,6 +11,7 @@ from .._base.frame import (
     build_frame_pipeline,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import HRDexDBDatasetIndex
 from .dataset_reader_h5 import (
     JPEG_DIRECTORY,
@@ -46,6 +47,10 @@ class HRDexDBFrameDataset(_FrameDatasetBase[HRDexDBDatasetIndex]):
         Packed annotation override when no index is supplied.
     index : HRDexDBDatasetIndex, optional
         Local view of the packed annotations, including their HDF5 path.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     _LABEL = "HRDexDB"
@@ -62,6 +67,8 @@ class HRDexDBFrameDataset(_FrameDatasetBase[HRDexDBDatasetIndex]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         index: HRDexDBDatasetIndex | None = None,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         validate_frame_settings(mode, resolution, num_hypotheses, None)
@@ -83,6 +90,12 @@ class HRDexDBFrameDataset(_FrameDatasetBase[HRDexDBDatasetIndex]):
         self.index = index
         self.reader = open_hrdexdb_ground_truth_reader(
             index.annotation_h5_path, self.data_dir / JPEG_DIRECTORY
+        )
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            index.annotation_h5_path,
+            "HRDexDB_ProximityField.h5",
         )
         self.mode = mode
         self.resolution = resolution

@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .._base.frame import _FrameDatasetBase, build_frame_pipeline
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import Ho3dv3MvDatasetIndex
 from .dataset_reader_h5 import (
     MANO_POSE_DIM,
@@ -45,6 +46,11 @@ class Ho3dv3MvFrameDataset(_FrameDatasetBase[Ho3dv3MvDatasetIndex]):
         Exact packed GroundTruth HDF5. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Directory containing ``train.txt`` and ``evaluation.txt``.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets from the sibling official HO3Dv3
+        artifacts, matched by the complete native image key.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Attributes
     ----------
@@ -69,6 +75,9 @@ class Ho3dv3MvFrameDataset(_FrameDatasetBase[Ho3dv3MvDatasetIndex]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if mode not in {"all", "train", "evaluation"}:
@@ -119,6 +128,12 @@ class Ho3dv3MvFrameDataset(_FrameDatasetBase[Ho3dv3MvDatasetIndex]):
             )
 
         self.reader = reader
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path.with_name("HO3Dv3_GroundTruth_packed.h5"),
+            "HO3Dv3_ProximityField.h5",
+        )
         self.index = dataset_index
         self.mode = mode
         self.resolution = resolution
@@ -128,6 +143,9 @@ class Ho3dv3MvFrameDataset(_FrameDatasetBase[Ho3dv3MvDatasetIndex]):
         self.frame_augment_pipeline = build_frame_pipeline(
             mode, resolution, bbox_expansion, augment_pipeline, self._LABEL
         )
+
+    def _interaction_proximity_identity(self, sample_idx: int) -> tuple[str, str]:
+        return self.index.frame_names[sample_idx], "hand"
 
     def fetch_frame_data(self, sample_idx: int) -> dict[str, Any]:
         """Assemble one selected frame before crop and augmentation."""

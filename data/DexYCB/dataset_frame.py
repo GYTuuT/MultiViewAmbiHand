@@ -14,6 +14,7 @@ from .._base.frame import (
     build_frame_pipeline,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import DexycbDatasetIndex
 from .dataset_reader_h5 import (
     MANO_POSE_DIM,
@@ -57,6 +58,10 @@ class DexycbFrameDataset(_FrameDatasetBase[DexycbDatasetIndex]):
         Exact packed GroundTruth HDF5. ``None`` selects the packed file.
     split_dir : str or pathlib.Path or None, default=None
         External split-list folder. ``None`` selects ``H5Annotation/splits``.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Attributes
     ----------
@@ -84,6 +89,9 @@ class DexycbFrameDataset(_FrameDatasetBase[DexycbDatasetIndex]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         validate_frame_settings(mode, resolution, num_hypotheses, decimation)
@@ -107,6 +115,13 @@ class DexycbFrameDataset(_FrameDatasetBase[DexycbDatasetIndex]):
 
         self.reader = open_dexycb_ground_truth_reader(
             annotation_h5_path=annotation_path, dataset_root=self.data_dir
+        )
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path,
+            "DexYCB_ProximityField.h5",
+            "hand",
         )
         dataset_index = DexycbDatasetIndex.from_split(
             annotation_path, split_root / f"{mode}.txt", split=mode

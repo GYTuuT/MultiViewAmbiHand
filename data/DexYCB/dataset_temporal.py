@@ -13,6 +13,7 @@ from torch import Tensor
 from common.training import SingleWarpAugmentState, SingleWarpSequenceAugmentor
 from common.utils.geometry import RotationCvt
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import DexycbFrameDataset
 from .frame_ops import sample_ambihand_hand_rvc
@@ -40,6 +41,10 @@ class DexycbTemporalChunkDataset(_TemporalChunkDataset):
     external splits beneath ``data_dir/H5Annotation``. See the inherited
     ``chunk_metadata``, ``sample_metadata``, ``segment_chunk_indices`` and
     ``coverage`` for source alignment and online evaluation.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` in
+    complete-contact, no-contact order.
     """
 
     def __init__(
@@ -63,6 +68,9 @@ class DexycbTemporalChunkDataset(_TemporalChunkDataset):
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
         fps: float = 30.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = DexycbFrameDataset(
             data_dir,
@@ -74,6 +82,8 @@ class DexycbTemporalChunkDataset(_TemporalChunkDataset):
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
             split_dir=split_dir,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         frames = source.index.frame_indexmap
         super().__init__(

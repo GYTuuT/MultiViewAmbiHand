@@ -13,6 +13,7 @@ from torch import Tensor
 from common.training import SingleWarpAugmentState, SingleWarpSequenceAugmentor
 from common.utils.geometry import RotationCvt
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import ArcticFrameDataset
 from .frame_ops import sample_ambihand_hand_rvc
@@ -40,6 +41,10 @@ class ArcticTemporalChunkDataset(_TemporalChunkDataset):
     ``augmentation_seed`` and ``set_epoch`` control training replay.
     ``annotation_h5_path`` and ``split_dir`` override packed GroundTruth and
     the root containing ``p1`` and ``p2`` split lists.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` in
+    complete-contact, no-contact order.
     """
 
     def __init__(
@@ -65,6 +70,9 @@ class ArcticTemporalChunkDataset(_TemporalChunkDataset):
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
         fps: float = 30.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = ArcticFrameDataset(
             data_dir,
@@ -78,6 +86,8 @@ class ArcticTemporalChunkDataset(_TemporalChunkDataset):
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
             split_dir=split_dir,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         validity = source.reader.frame_hand_valid[
             source.index.annotation_indices, {"left": 0, "right": 1}[hand_type]

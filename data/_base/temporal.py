@@ -20,6 +20,7 @@ from common.training import (
 )
 from common.utils.geometry import RotationCvt
 
+from .interaction_proximity import empty_interaction_proximity_targets
 from .joint_supervision import (
     history_pose_supervision_valid,
     joints_inside_image,
@@ -387,9 +388,10 @@ class _TemporalChunkDataset(Dataset[dict[str, Tensor]]):
         marking eligible pose targets.
         ``history_observation_valid`` additionally limits visible history
         images; Motion applies its memory dropout after this availability mask.
-        The current field set is exactly the keys returned by
-        :meth:`_current_padding_frame`, so a subclass adds a current field by producing
-        it in both :meth:`_assemble_current_frame` and :meth:`_current_padding_frame`.
+        Subclasses can add current fields by producing them in both
+        :meth:`_assemble_current_frame` and :meth:`_current_padding_frame`.
+        Normalized proximity targets are read for true current rows and
+        padded with zeros and false validity when enabled.
         """
         selected = self._select_chunk_window(chunk_idx)
         records, states = self._read_window_frames(
@@ -416,6 +418,14 @@ class _TemporalChunkDataset(Dataset[dict[str, Tensor]]):
         ]
         history_padding = self.memory_capacity - len(history)
         padding = self._current_padding_frame(current[0]["is_right"])
+        if self.frame_dataset.interaction_proximity_reader is not None:
+            for frame, sample_idx in zip(current, selected.current, strict=True):
+                frame.update(
+                    self.frame_dataset._read_sample_interaction_proximity_targets(
+                        int(sample_idx)
+                    )
+                )
+            padding.update(empty_interaction_proximity_targets())
         sample = {
             "history_" + key: torch.stack(
                 [padding[key]] * history_padding + [frame[key] for frame in history]

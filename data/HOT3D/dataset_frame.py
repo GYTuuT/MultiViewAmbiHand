@@ -17,6 +17,7 @@ from .._base.frame import (
     build_frame_pipeline,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.joint_supervision import joints_inside_image
 from .dataset_index import HOT3DDatasetIndex
 from .dataset_reader_h5 import (
@@ -71,6 +72,10 @@ class HOT3DFrameDataset(_FrameDatasetBase[HOT3DDatasetIndex]):
         Exact packed HDF5. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Directory containing the ``train`` frame list.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Notes
     -----
@@ -98,6 +103,9 @@ class HOT3DFrameDataset(_FrameDatasetBase[HOT3DDatasetIndex]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if hand_type not in {"left", "right"}:
@@ -115,6 +123,13 @@ class HOT3DFrameDataset(_FrameDatasetBase[HOT3DDatasetIndex]):
             else annotation_path.parent / "splits"
         )
         self.reader = open_hot3d_ground_truth_reader(annotation_path, self.data_dir)
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path,
+            "HOT3D_ProximityField.h5",
+            f"hand_{hand_type}",
+        )
         index = HOT3DDatasetIndex.from_split(
             annotation_path, split_root / f"{mode}.txt", split=mode
         ).select_valid_hand(hand_type)

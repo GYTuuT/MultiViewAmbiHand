@@ -16,6 +16,7 @@ from numpy.typing import NDArray
 
 
 from .._base.frame import _FrameDatasetBase, build_frame_pipeline
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import OakInkDatasetIndex, normalize_split_protocol
 from .dataset_reader_h5 import (
     MANO_POSE_DIM,
@@ -53,6 +54,10 @@ class OakInkFrameDataset(_FrameDatasetBase[OakInkDatasetIndex]):
         ``sp1``/``sp2`` or official ``split1``/``split2`` alias.
     decimation : int or None, default=None
         Optional positive stride over split-local leaf frames.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Attributes
     ----------
@@ -86,6 +91,9 @@ class OakInkFrameDataset(_FrameDatasetBase[OakInkDatasetIndex]):
         split_dir: str | Path | None = None,
         split_protocol: str = "sp2",
         decimation: int | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if mode not in {"train", "val", "test"}:
@@ -129,6 +137,12 @@ class OakInkFrameDataset(_FrameDatasetBase[OakInkDatasetIndex]):
             raise ValueError("OakInk reader and index must reference the same HDF5")
 
         self.reader = reader
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path,
+            "OakInk_ProximityField.h5",
+        )
         self.index = dataset_index
         self.mode = mode
         self.resolution = resolution
@@ -219,6 +233,10 @@ class OakInkFrameDataset(_FrameDatasetBase[OakInkDatasetIndex]):
             )
         sample_idx, hand_idx = self.pseudo_frame_table[pseudo_idx]
         return int(sample_idx), int(hand_idx)
+
+    def _interaction_proximity_identity(self, sample_idx: int) -> tuple[int, str]:
+        leaf_idx, hand_idx = self.pseudo_frame_identity(sample_idx)
+        return self.index.annotation_index(leaf_idx), f"hand_{hand_idx}"
 
     def sequence_frame_indices(self) -> tuple[NDArray[np.int64], ...]:
         """Group pseudo indices by sequence, view, and hand slot over time."""

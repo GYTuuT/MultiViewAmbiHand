@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 
 from common.training import SingleWarpSequenceAugmentor
 
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.temporal import _TemporalChunkDataset
 from .dataset_frame import TACOFrameDataset
 
@@ -48,6 +49,10 @@ class TACOTemporalChunkDataset(_TemporalChunkDataset):
         Probability of resampling a training window and minimum target rate in Hz.
     window_shift_radius : int
         Optional current-window displacement in native observations.
+
+    ``include_proximity_field`` adds normalized contact targets to current
+    frames. ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres
+    in complete-contact, no-contact order.
     """
 
     def __init__(
@@ -69,6 +74,9 @@ class TACOTemporalChunkDataset(_TemporalChunkDataset):
         window_shift_radius: int = 0,
         stride_probability: float = 0.0,
         stride_min_fps: float = 5.0,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         source = TACOFrameDataset(
             data_dir,
@@ -80,6 +88,8 @@ class TACOTemporalChunkDataset(_TemporalChunkDataset):
             bbox_expansion=bbox_expansion,
             augment_pipeline=(),
             annotation_h5_path=annotation_h5_path,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         index = source.index
         tracks = source.sequence_frame_indices()

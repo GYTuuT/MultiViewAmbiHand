@@ -14,6 +14,12 @@ from torch.utils.data import ConcatDataset
 
 from common.training import SingleWarpSequenceAugmentor
 from .._base.frame import build_frame_pipeline
+from .._base.interaction_proximity import (
+    DEFAULT_PROXIMITY_THRESHOLDS_M,
+    INTERACTION_PROXIMITY_KEYS,
+    empty_interaction_proximity_targets,
+    validate_proximity_thresholds,
+)
 from .._base.joint_supervision import sanitize_supervision_targets
 from .._base.temporal import _TemporalChunkDataset
 from .recipe import TEMPORAL_RECIPE, read_recipe
@@ -63,6 +69,11 @@ class TemporalMixtureDataset(ConcatDataset[dict[str, Tensor]]):
 
     recipe_path : str or pathlib.Path
         JSON recipe with ordered train/test branches. Defaults to the packaged recipe.
+    include_proximity_field : bool, default=False
+        Include normalized contact targets on the current axis. Branches
+        without annotations yield zeros with false validity flags.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Shared complete-contact and no-contact distances in metres.
 
     Notes
     -----
@@ -132,7 +143,16 @@ class TemporalMixtureDataset(ConcatDataset[dict[str, Tensor]]):
             "noise",
         ),
         recipe_path: str | Path = TEMPORAL_RECIPE,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
+        self._include_proximity_field = include_proximity_field
+        if include_proximity_field:
+            proximity_thresholds_m = validate_proximity_thresholds(
+                proximity_thresholds_m
+            )
+            self.standard_output_keys += INTERACTION_PROXIMITY_KEYS
+
         branches, include_left = read_recipe(recipe_path, mode)
         train_sample_counts = (
             training_visit_counts(branches, train_epoch_size, include_left)
@@ -180,6 +200,12 @@ class TemporalMixtureDataset(ConcatDataset[dict[str, Tensor]]):
             if not branch.source.wild_validation_only:
                 params.update(temporal_augmentation)
             params.update(branch.params)
+            if (
+                include_proximity_field
+                and branch.source.supports_interaction_proximity
+            ):
+                params["include_proximity_field"] = True
+                params["proximity_thresholds_m"] = proximity_thresholds_m
             if mode == "train":
                 params["augmentation_seed"] = int(
                     np.random.SeedSequence(
@@ -234,6 +260,13 @@ class TemporalMixtureDataset(ConcatDataset[dict[str, Tensor]]):
             index = int(self._epoch_indices[index].item())
         sample = super().__getitem__(index)
         sanitize_supervision_targets(sample)
+        if (
+            self._include_proximity_field
+            and "interaction_proximity_field" not in sample
+        ):
+            sample.update(
+                empty_interaction_proximity_targets(sample["ori_ind"].shape)
+            )
         return {key: sample[key] for key in self.standard_output_keys}
 
     @property

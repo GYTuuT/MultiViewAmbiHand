@@ -18,6 +18,7 @@ from common.training import (
 )
 
 from .._base.frame import _FrameDatasetBase, build_frame_pipeline
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.joint_supervision import (
     joints_inside_image,
     build_hand_and_joint_masks,
@@ -60,6 +61,10 @@ class Ho3dv3BaseFrameDataset(_FrameDatasetBase[Ho3dv3DatasetIndex]):
         Square model-input resolution in pixels.
     bbox_expansion : float
         Hand bounding-box expansion used during crop and resize.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     reader: Ho3dv3GroundTruthReader
@@ -71,6 +76,9 @@ class Ho3dv3BaseFrameDataset(_FrameDatasetBase[Ho3dv3DatasetIndex]):
         mode: Literal["train", "evaluation"],
         resolution: int,
         bbox_expansion: float,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if resolution <= 0:
@@ -88,6 +96,12 @@ class Ho3dv3BaseFrameDataset(_FrameDatasetBase[Ho3dv3DatasetIndex]):
 
         self.reader = reader
         self.index = index
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            reader.annotation_h5_path,
+            "HO3Dv3_ProximityField.h5",
+        )
         self.mode = mode
         self.resolution = resolution
         self.bbox_expansion = bbox_expansion
@@ -147,6 +161,10 @@ class Ho3dv3TrainFrameDataset(Ho3dv3BaseFrameDataset):
         Exact packed GroundTruth file. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Folder containing official ``train.txt`` and ``evaluation.txt`` files.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     _LABEL: ClassVar[str] = "HO3Dv3"
@@ -164,6 +182,9 @@ class Ho3dv3TrainFrameDataset(Ho3dv3BaseFrameDataset):
         decimation: int | None = None,
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         if mode != "train":
             raise ValueError(f"mode must be 'train', got {mode!r}")
@@ -183,7 +204,15 @@ class Ho3dv3TrainFrameDataset(Ho3dv3BaseFrameDataset):
             split_dir=split_dir,
             decimation=decimation,
         )
-        super().__init__(reader, index, "train", resolution, bbox_expansion)
+        super().__init__(
+            reader,
+            index,
+            "train",
+            resolution,
+            bbox_expansion,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
+        )
 
         self.num_hypotheses = num_hypotheses
         self.ambihand_mode = ambihand_mode
@@ -244,6 +273,9 @@ class Ho3dv3EvalFrameDataset(Ho3dv3BaseFrameDataset):
 
     Evaluation frames contain joints and vertices but no MANO parameters or
     AmbiHand extension. The transform pipeline performs crop and resize only.
+    ``include_proximity_field`` adds targets indexed by the native vertices.
+    ``proximity_thresholds_m`` defaults to ``(0.0, 0.025)`` metres in
+    complete-contact, no-contact order.
     """
 
     def __init__(
@@ -255,6 +287,9 @@ class Ho3dv3EvalFrameDataset(Ho3dv3BaseFrameDataset):
         decimation: int | None = None,
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         if mode != "evaluation":
             raise ValueError(f"mode must be 'evaluation', got {mode!r}")
@@ -265,7 +300,15 @@ class Ho3dv3EvalFrameDataset(Ho3dv3BaseFrameDataset):
             split_dir=split_dir,
             decimation=decimation,
         )
-        super().__init__(reader, index, "evaluation", resolution, bbox_expansion)
+        super().__init__(
+            reader,
+            index,
+            "evaluation",
+            resolution,
+            bbox_expansion,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
+        )
         self.frame_transform_pipeline = SingleWarpAugmentPipeline(
             [
                 SingleWarpSpatialOp(
@@ -314,6 +357,7 @@ class Ho3dv3EvalFrameDataset(Ho3dv3BaseFrameDataset):
                 frame_data["joint_image_support"],
             )
         )
+        sample.update(self._read_sample_interaction_proximity_targets(sample_idx))
         return sample
 
     def apply_transform_pipeline(

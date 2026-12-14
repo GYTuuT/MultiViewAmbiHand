@@ -18,6 +18,7 @@ from common.training import (
 )
 
 from .._base.frame import _FrameDatasetBase, build_frame_pipeline
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .._base.joint_supervision import (
     complete_hand_annotation_valid,
     joints_inside_image,
@@ -60,6 +61,10 @@ class H2O3DBaseFrameDataset(_FrameDatasetBase[H2O3DDatasetIndex]):
         Keypoint or bounding-box expansion used during crop and resize.
     hand_type : {"left", "right"}
         Named hand every sample exposes.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets in native MANO vertex order.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     reader: H2O3DGroundTruthReader
@@ -72,6 +77,9 @@ class H2O3DBaseFrameDataset(_FrameDatasetBase[H2O3DDatasetIndex]):
         resolution: int,
         bbox_expansion: float,
         hand_type: HandType,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if resolution <= 0:
@@ -90,6 +98,13 @@ class H2O3DBaseFrameDataset(_FrameDatasetBase[H2O3DDatasetIndex]):
 
         self.reader = reader
         self.index = index
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            reader.annotation_h5_path,
+            "H2O3D_ProximityField.h5",
+            f"hand_{hand_type}",
+        )
         self.mode: H2O3DAnnotationSplit = mode
         self.resolution = resolution
         self.bbox_expansion = bbox_expansion
@@ -112,6 +127,10 @@ class H2O3DTrainFrameDataset(H2O3DBaseFrameDataset):
     selected by ``hand_type``. Official per-joint and per-pose validity masks
     feed ``hand_supervision_valid``. The final joint masks also require source
     joint annotation validity.
+
+    ``include_proximity_field`` adds normalized contact targets for the
+    selected native hand. ``proximity_thresholds_m`` defaults to
+    ``(0.0, 0.025)`` metres in complete-contact, no-contact order.
 
     Parameters
     ----------
@@ -156,6 +175,9 @@ class H2O3DTrainFrameDataset(H2O3DBaseFrameDataset):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         if num_hypotheses <= 0:
             raise ValueError(
@@ -170,7 +192,14 @@ class H2O3DTrainFrameDataset(H2O3DBaseFrameDataset):
             decimation=decimation,
         )
         super().__init__(
-            reader, index, "train", resolution, bbox_expansion, hand_type
+            reader,
+            index,
+            "train",
+            resolution,
+            bbox_expansion,
+            hand_type,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
 
         self.flip_left_hand = flip_left_hand
@@ -206,6 +235,10 @@ class H2O3DEvalFrameDataset(H2O3DBaseFrameDataset):
         Exact packed GroundTruth file. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Folder containing official ``train.txt`` and ``evaluation.txt`` files.
+    include_proximity_field : bool, default=False
+        Include zero-filled targets with false validity for root-only rows.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
     """
 
     def __init__(
@@ -217,6 +250,9 @@ class H2O3DEvalFrameDataset(H2O3DBaseFrameDataset):
         bbox_expansion: float = 1.5,
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         reader, index = _open_frame_access(
             data_dir=data_dir,
@@ -227,7 +263,14 @@ class H2O3DEvalFrameDataset(H2O3DBaseFrameDataset):
             decimation=decimation,
         )
         super().__init__(
-            reader, index, "evaluation", resolution, bbox_expansion, hand_type
+            reader,
+            index,
+            "evaluation",
+            resolution,
+            bbox_expansion,
+            hand_type,
+            include_proximity_field=include_proximity_field,
+            proximity_thresholds_m=proximity_thresholds_m,
         )
         self.frame_transform_pipeline = SingleWarpAugmentPipeline(
             [
@@ -276,6 +319,7 @@ class H2O3DEvalFrameDataset(H2O3DBaseFrameDataset):
                 frame_data["joint_image_support"],
             )
         )
+        sample.update(self._read_sample_interaction_proximity_targets(sample_idx))
         return sample
 
     def apply_transform_pipeline(

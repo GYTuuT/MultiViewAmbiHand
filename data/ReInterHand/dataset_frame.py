@@ -14,6 +14,7 @@ from .._base.frame import (
     build_frame_pipeline,
     validate_frame_settings,
 )
+from .._base.interaction_proximity import DEFAULT_PROXIMITY_THRESHOLDS_M
 from .dataset_index import ReInterHandDatasetIndex
 from .dataset_reader_h5 import (
     MANO_POSE_DIM,
@@ -63,6 +64,10 @@ class ReInterHandFrameDataset(_FrameDatasetBase[ReInterHandDatasetIndex]):
         Exact packed HDF5. ``None`` selects packed.
     split_dir : str or pathlib.Path or None, default=None
         Directory containing ``train`` and ``test`` frame lists.
+    include_proximity_field : bool, default=False
+        Add normalized contact targets for the selected native hand.
+    proximity_thresholds_m : tuple of float, default=(0.0, 0.025)
+        Complete-contact and no-contact distances in metres.
 
     Notes
     -----
@@ -88,6 +93,9 @@ class ReInterHandFrameDataset(_FrameDatasetBase[ReInterHandDatasetIndex]):
         augment_pipeline: Sequence[str] = ("geometric", "color", "noise"),
         annotation_h5_path: str | Path | None = None,
         split_dir: str | Path | None = None,
+        *,
+        include_proximity_field: bool = False,
+        proximity_thresholds_m: tuple[float, float] = DEFAULT_PROXIMITY_THRESHOLDS_M,
     ) -> None:
         super().__init__()
         if hand_type not in {"left", "right"}:
@@ -106,6 +114,13 @@ class ReInterHandFrameDataset(_FrameDatasetBase[ReInterHandDatasetIndex]):
         )
         self.reader = open_reinterhand_ground_truth_reader(
             annotation_path, self.data_dir
+        )
+        self._configure_interaction_proximity(
+            include_proximity_field,
+            proximity_thresholds_m,
+            annotation_path,
+            "ReInterHand_ProximityField.h5",
+            f"hand_{hand_type}",
         )
         index = ReInterHandDatasetIndex.from_split(
             annotation_path, split_root / f"{mode}.txt", split=mode

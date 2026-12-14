@@ -56,8 +56,16 @@ from ..WildValidation import (
     WildValidationTemporalChunkDataset,
 )
 
-FRAME_RECIPE = Path(__file__).with_name("recipes") / "frame.json"
-TEMPORAL_RECIPE = Path(__file__).with_name("recipes") / "temporal.json"
+_RECIPE_DIRECTORY = Path(__file__).with_name("recipes")
+
+FRAME_RECIPE = _RECIPE_DIRECTORY / "frame.json"
+TEMPORAL_RECIPE = _RECIPE_DIRECTORY / "temporal.json"
+INTERACTION_PROXIMITY_FRAME_RECIPE = (
+    _RECIPE_DIRECTORY / "interaction_proximity_frame.json"
+)
+INTERACTION_PROXIMITY_TEMPORAL_RECIPE = (
+    _RECIPE_DIRECTORY / "interaction_proximity_temporal.json"
+)
 
 
 @dataclass(frozen=True)
@@ -69,6 +77,7 @@ class SourceBinding:
     temporal: Callable[..., _TemporalChunkDataset]
     balance_frame_moments: bool = False
     wild_validation_only: bool = False
+    supports_interaction_proximity: bool = False
 
 
 SOURCES = {
@@ -76,21 +85,25 @@ SOURCES = {
         PROJECT_PATH_MANAGER.arctic.root,
         ArcticFrameDataset,
         ArcticTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "DexYCB": SourceBinding(
         PROJECT_PATH_MANAGER.dexycb.root,
         DexycbFrameDataset,
         DexycbTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "HO3Dv3-Mv": SourceBinding(
         PROJECT_PATH_MANAGER.ho3dv3.root,
         Ho3dv3MvFrameDataset,
         Ho3dv3MvTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "OakInk": SourceBinding(
         PROJECT_PATH_MANAGER.oakink.root,
         OakInkFrameDataset,
         OakInkTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "HanCo": SourceBinding(
         PROJECT_PATH_MANAGER.hanco.root, HancoFrameDataset, HancoTemporalChunkDataset
@@ -99,6 +112,7 @@ SOURCES = {
         PROJECT_PATH_MANAGER.h2o3d.root,
         H2O3DTrainFrameDataset,
         H2O3DTrainTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "InterHand": SourceBinding(
         PROJECT_PATH_MANAGER.interhand.root,
@@ -111,38 +125,50 @@ SOURCES = {
         InterHandSingleFrameDatasetExpand,
         InterHandInteractTemporalChunkDataset,
         balance_frame_moments=True,
+        supports_interaction_proximity=True,
     ),
     "ReInterHand": SourceBinding(
         PROJECT_PATH_MANAGER.reinterhand.root,
         ReInterHandFrameDataset,
         ReInterHandTemporalChunkDataset,
         balance_frame_moments=True,
+        supports_interaction_proximity=True,
     ),
     "HOT3D": SourceBinding(
-        PROJECT_PATH_MANAGER.hot3d.root, HOT3DFrameDataset, HOT3DTemporalChunkDataset
+        PROJECT_PATH_MANAGER.hot3d.root,
+        HOT3DFrameDataset,
+        HOT3DTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "OakInk2": SourceBinding(
         PROJECT_PATH_MANAGER.oakink2.root,
         OakInk2FrameDataset,
         OakInk2TemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "SHOW3D": SourceBinding(
         PROJECT_PATH_MANAGER.show3d.root,
         SHOW3DFrameDataset,
         SHOW3DTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "TACO": SourceBinding(
-        PROJECT_PATH_MANAGER.taco.root, TACOFrameDataset, TACOTemporalChunkDataset
+        PROJECT_PATH_MANAGER.taco.root,
+        TACOFrameDataset,
+        TACOTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "SynGraspXL": SourceBinding(
         PROJECT_PATH_MANAGER.syngraspxl.root,
         SynGraspXLFrameDataset,
         SynGraspXLTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "HRDexDB": SourceBinding(
         PROJECT_PATH_MANAGER.hrdexdb.root,
         HRDexDBFrameDataset,
         HRDexDBTemporalChunkDataset,
+        supports_interaction_proximity=True,
     ),
     "Contact4D": SourceBinding(
         PROJECT_PATH_MANAGER.contact4d.root,
