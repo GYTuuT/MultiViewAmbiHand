@@ -16,8 +16,8 @@
 
 https://github.com/user-attachments/assets/10a9622a-2c87-4ed1-9fb7-fd50aab000f7
 
-**Video overview · 40 seconds · 12 sequences across 4 camera setups**<br>
-Each row shows the RGB input, projected joints, a mesh overlay, and the 3D MANO reconstruction. We use all available views for reconstruction and show three per sequence.
+**3D hand reconstruction in the wild · 40 seconds**<br>
+All 12 sequences come from real-world settings **outside the training domain** and span four camera setups. We use all available views for reconstruction and show three per sequence. Each row shows the RGB input, projected joints, a mesh overlay, and the 3D MANO reconstruction.
 
 Use [WebStudio](MultiViewWebStudio/README.md) to import videos, inspect reconstructions, and export trajectories. If you already have compatible single-view predictions, you can run the [multi-view trajectory selector](MultiViewTrajSelect/README.md) independently.
 
