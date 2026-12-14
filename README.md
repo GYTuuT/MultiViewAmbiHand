@@ -14,7 +14,7 @@
 
 **MultiViewAmbiHand reconstructs 3D hand motion from multi-view RGB video.** Given two or more synchronized videos and camera calibration, it recovers the trajectories of both hands in a shared coordinate system. For each hand in each frame, it returns 21 joint positions in 3D and the MANO pose and shape parameters.
 
-https://github.com/user-attachments/assets/10a9622a-2c87-4ed1-9fb7-fd50aab000f7
+https://github.com/user-attachments/assets/174dca52-5ce6-4875-8258-429b4f223327
 
 **3D hand reconstruction in the wild · 40 seconds**<br>
 All 12 sequences come from real-world settings **outside the training domain** and span four camera setups. We use all available views for reconstruction and show three per sequence. Each row shows the RGB input, projected joints, a mesh overlay, and the 3D MANO reconstruction.
