@@ -12,7 +12,9 @@
   <a href="#data-and-training">Data and training</a>
 </p>
 
-**MultiViewAmbiHand reconstructs 3D hand motion from multi-view RGB video.** Given two or more synchronized videos and camera calibration, it recovers the trajectories of both hands in a shared coordinate system. For each hand in each frame, it returns 21 joint positions in 3D and the MANO pose and shape parameters.
+The official implementation of **"Multi-View 3D Hand Pose Estimation via Spatio-Temporal Consistency for Ambiguity Elimination"**
+
+MultiViewAmbiHand reconstructs 3D hand motion from multi-view RGB video. Given two or more synchronized videos and camera calibration, it recovers the trajectories of both hands in a shared coordinate system. For each hand in each frame, it returns 21 joint positions in 3D and the MANO pose and shape parameters.
 
 https://github.com/user-attachments/assets/174dca52-5ce6-4875-8258-429b4f223327
 
