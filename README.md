@@ -12,7 +12,7 @@
   <a href="#data-and-training">Data and training</a>
 </p>
 
-The official implementation of **"Multi-View 3D Hand Pose Estimation via Spatio-Temporal Consistency for Ambiguity Elimination"**
+Official implementation and further development of **"Ambiguity-Aware Multi-View 3D Hand Pose Estimation via Spatio-Temporal Consistency"**
 
 MultiViewAmbiHand reconstructs 3D hand motion from multi-view RGB video. Given two or more synchronized videos and camera calibration, it recovers the trajectories of both hands in a shared coordinate system. For each hand in each frame, it returns 21 joint positions in 3D and the MANO pose and shape parameters.
 
@@ -30,7 +30,7 @@ Use [WebStudio](MultiViewWebStudio/README.md) to import videos, inspect reconstr
 
 ### Large-scale training on mixed datasets
 
-We train [PoseDynamics](PerViewMethods/AmbiHypoHandSwarm/PoseDynamics/) and [HeatmapTrans](PerViewMethods/AmbiHypoHandSwarm/HeatmapTrans/) on a mixture of **[15 public hand datasets](#public-training-datasets)** and **one synthetic dataset of our own, [SynGraspXL](data/SynGraspXL/)**. The public datasets cover single-hand motion, two-hand interaction, grasping, and tool use. SynGraspXL adds images of virtual hands interacting with objects, annotated with MANO pose and shape parameters and 2D and 3D joint positions.
+We train [PoseDynamics](PerViewMethods/AmbiHypoHandSwarm/PoseDynamics/) and [HeatmapTrans](PerViewMethods/AmbiHypoHandSwarm/HeatmapTrans/) on a mixture of **[15 public hand datasets](#public-training-datasets)** and **one synthetic dataset of our own, [SynGraspXL](data/SynGraspXL/)**. The public datasets cover single-hand motion, two-hand interaction, grasping, and tool use. SynGraspXL adds images of virtual hands interacting with objects, annotated with MANO pose and shape parameters and 2D and 3D joint positions. (The paper version was trained using only 9 datasets.)
 
 ## Release plan
 
